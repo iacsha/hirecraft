@@ -63,12 +63,13 @@ PAGINATION
 import json
 import os
 import shutil
+import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
 from lxml import etree as ET
-import win32com.client
 
 # ── CONFIG ────────────────────────────────────────────────────────────────────
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -256,6 +257,104 @@ def build_left_column(content):
     return ps
 
 # ── MAIN ──────────────────────────────────────────────────────────────────────
+# -- PDF RENDERING ------------------------------------------------------------
+# Word is NOT required. Word was only ever doing two things here: converting the
+# finished .docx to PDF, and counting pages. Both work headlessly through
+# LibreOffice, which runs in session 0, so builds no longer need an interactive
+# desktop and no longer require anyone to be logged in to this machine.
+#
+# Escape hatch: set HIRECRAFT_PDF=word to force the old Word COM path.
+# Override discovery with HIRECRAFT_SOFFICE=<full path to soffice>.
+
+SOFFICE_CANDIDATES = [
+    r"C:\Program Files\LibreOffice\program\soffice.com",
+    r"C:\Program Files\LibreOffice\program\soffice.exe",
+    r"C:\Program Files (x86)\LibreOffice\program\soffice.com",
+    r"C:\Program Files (x86)\LibreOffice\program\soffice.exe",
+    "/usr/bin/soffice",
+    "/usr/lib/libreoffice/program/soffice",
+]
+
+
+def find_soffice():
+    env = os.environ.get("HIRECRAFT_SOFFICE")
+    if env and os.path.exists(env):
+        return env
+    for c in SOFFICE_CANDIDATES:
+        if os.path.exists(c):
+            return c
+    return shutil.which("soffice") or shutil.which("libreoffice")
+
+
+def pdf_page_count(pdf_path):
+    from pypdf import PdfReader
+    return len(PdfReader(pdf_path).pages)
+
+
+def render_pdf_libreoffice(soffice, docx_out, pdf_out):
+    """Convert docx to pdf headlessly. Returns page count."""
+    out_dir = os.path.dirname(os.path.abspath(pdf_out))
+    # A dedicated user profile keeps concurrent or service-context runs from
+    # colliding on the default profile lock, which is the usual way headless
+    # LibreOffice fails silently.
+    profile = Path(tempfile.gettempdir()) / "hirecraft-lo-profile"
+    profile.mkdir(parents=True, exist_ok=True)
+    profile_uri = "file:///" + str(profile).replace("\\", "/").lstrip("/")
+
+    produced = os.path.join(out_dir, Path(docx_out).stem + ".pdf")
+    for stale in {produced, os.path.abspath(pdf_out)}:
+        if os.path.exists(stale):
+            os.remove(stale)
+
+    cmd = [soffice, "-env:UserInstallation=" + profile_uri,
+           "--headless", "--norestore", "--nolockcheck",
+           "--convert-to", "pdf", "--outdir", out_dir, docx_out]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
+
+    if not os.path.exists(produced) and not os.path.exists(pdf_out):
+        raise RuntimeError(
+            "LibreOffice produced no PDF.\n"
+            "  cmd: %s\n  stdout: %s\n  stderr: %s"
+            % (" ".join(cmd), proc.stdout.strip(), proc.stderr.strip()))
+
+    if os.path.abspath(produced) != os.path.abspath(pdf_out):
+        shutil.move(produced, pdf_out)
+    return pdf_page_count(pdf_out)
+
+
+def render_pdf_word(docx_out, pdf_out):
+    """Legacy path. Requires the interactive desktop session."""
+    import win32com.client
+    word = win32com.client.Dispatch("Word.Application")
+    word.Visible = False
+    try:
+        doc = word.Documents.Open(docx_out)
+        if doc is None:
+            raise RuntimeError(
+                "Word returned None from Documents.Open. Word only opens "
+                "documents inside an interactive window station, so this path "
+                "cannot work over SSH. Unset HIRECRAFT_PDF to use LibreOffice.")
+        page_count = doc.ComputeStatistics(2)
+        doc.SaveAs(pdf_out, FileFormat=17)
+        doc.Close(False)
+        return page_count
+    finally:
+        word.Quit()
+
+
+def render_pdf(docx_out, pdf_out):
+    """Returns (page_count, engine_name)."""
+    if os.environ.get("HIRECRAFT_PDF", "").lower() == "word":
+        return render_pdf_word(docx_out, pdf_out), "word (forced)"
+    soffice = find_soffice()
+    if soffice:
+        return render_pdf_libreoffice(soffice, docx_out, pdf_out), "libreoffice"
+    if os.name == "nt":
+        return render_pdf_word(docx_out, pdf_out), "word (no LibreOffice found)"
+    raise RuntimeError("No PDF renderer found. Install LibreOffice or set "
+                       "HIRECRAFT_SOFFICE to the soffice binary.")
+
+
 def main():
     content_path = sys.argv[1] if len(sys.argv) > 1 \
         else str(REPO_ROOT / "working" / "resume_content.json")
@@ -302,21 +401,13 @@ def main():
                 zout.write(fp, os.path.relpath(fp, WORK))
     print(f"DOCX: {docx_out}")
 
-    word = win32com.client.Dispatch("Word.Application")
-    word.Visible = False
-    try:
-        doc = word.Documents.Open(docx_out)
-        page_count = doc.ComputeStatistics(2)
-        doc.SaveAs(pdf_out, FileFormat=17)
-        doc.Close(False)
-        print(f"PDF:  {pdf_out}")
-        if page_count > 2:
-            print(f"\nWARNING: Resume is {page_count} pages. Target is <=2 pages.")
-            print("  Reduce bullet counts in resume_content.json and regenerate.")
-        else:
-            print(f"OK: {page_count} page(s), within 2-page limit")
-    finally:
-        word.Quit()
+    page_count, engine = render_pdf(docx_out, pdf_out)
+    print(f"PDF:  {pdf_out}  [rendered by {engine}]")
+    if page_count > 2:
+        print(f"\nWARNING: Resume is {page_count} pages. Target is <=2 pages.")
+        print("  Reduce bullet counts in resume_content.json and regenerate.")
+    else:
+        print(f"OK: {page_count} page(s), within 2-page limit")
 
 
 if __name__ == "__main__":
