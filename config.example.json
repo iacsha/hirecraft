@@ -7,8 +7,10 @@
   "linkedin_display": "linkedin.com/in/yourprofile",
   "location": "City, ST",
   "jobhunt_root": "C:\\Path\\To\\Your\\JobHunt",
+  "vault_companies": "C:\\Path\\To\\Your\\Vault\\Job Search\\Companies",
   "resume_template": "YourName_Resume.docx",
   "years_experience": "X",
   "current_company": "Your Most Recent Employer",
-  "target_roles": "Solutions Architect / Integration Engineer"
+  "target_roles": "Solutions Architect / Integration Engineer",
+  "cover_cap_overrides": {}
 }

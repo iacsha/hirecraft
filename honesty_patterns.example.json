@@ -1,0 +1,5 @@
+[
+  {"pattern": "expert in kubernetes", "reason": "expertise claim your work history does not back"},
+  {"pattern": "years of salesforce", "reason": "tenure claim (under one year on the platform)"},
+  {"pattern": "built in mulesoft", "reason": "build claim (zero hands-on)"}
+]
