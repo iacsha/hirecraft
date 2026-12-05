@@ -13,7 +13,7 @@ ATS-safe design:
     CERTIFICATIONS), black text on white
   - Skills are plain text keywords (no proficiency levels)
   - Strongest proof (KEY PROJECT) surfaced right after skills, near the top
-  - Selectable text via Edge headless print-to-PDF
+  - Selectable text via headless Edge/Chrome/Chromium print-to-PDF
 
 SETUP
 -----
@@ -31,7 +31,8 @@ Output:
 import html
 import json
 import os
-import subprocess
+
+from browser import html_to_pdf
 import sys
 from pathlib import Path
 
@@ -39,7 +40,6 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT  = SCRIPT_DIR.parent
 CONFIG_PATH = REPO_ROOT / "config.json"
 
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 
 def load_config():
@@ -184,16 +184,11 @@ def main():
     with open(HTMLOUT, "w", encoding="utf-8") as f:
         f.write(build_html(c))
 
-    file_url = "file:///" + HTMLOUT.replace("\\", "/")
-    subprocess.run([EDGE, "--headless", "--disable-gpu",
-        "--run-all-compositor-stages-before-draw",
-        f"--print-to-pdf={pdf_out}", "--print-to-pdf-no-header", "--no-margins",
-        file_url], capture_output=True, text=True, timeout=40)
-
-    if os.path.exists(pdf_out):
-        print(f"ATS PDF: {pdf_out}  ({os.path.getsize(pdf_out)//1024} KB)")
-    else:
-        print("ERROR: ATS PDF not created"); sys.exit(1)
+    try:
+        html_to_pdf(HTMLOUT, pdf_out, timeout=40)
+    except RuntimeError as e:
+        print(f"ERROR: ATS PDF not created. {e}"); sys.exit(1)
+    print(f"ATS PDF: {pdf_out}  ({os.path.getsize(pdf_out)//1024} KB)")
 
 
 if __name__ == "__main__":

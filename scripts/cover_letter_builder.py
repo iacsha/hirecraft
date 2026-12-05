@@ -21,7 +21,7 @@ The draft file must follow this structure:
 Header (name / email / LinkedIn) is templated from config.json.
 Email and LinkedIn render as clickable links.
 
-Generates styled HTML and prints to PDF via Microsoft Edge headless.
+Generates styled HTML and prints to PDF via a headless Chromium-family browser (Edge, Chrome or Chromium).
 
 SETUP
 -----
@@ -40,15 +40,15 @@ DESIGN
 import html
 import json
 import os
-import subprocess
 import sys
 from pathlib import Path
+
+from browser import html_to_pdf
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT  = SCRIPT_DIR.parent
 CONFIG_PATH = REPO_ROOT / "config.json"
 
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 
 def load_config():
@@ -200,22 +200,13 @@ def main():
     with open(HTML_WORK, "w", encoding="utf-8") as f:
         f.write(html_content)
 
-    file_url = "file:///" + HTML_WORK.replace("\\", "/")
-    result = subprocess.run([
-        EDGE, "--headless", "--disable-gpu",
-        "--run-all-compositor-stages-before-draw",
-        f"--print-to-pdf={pdf_out}",
-        "--print-to-pdf-no-header", "--no-margins",
-        file_url
-    ], capture_output=True, text=True, timeout=30)
-
-    if os.path.exists(pdf_out):
-        kb = os.path.getsize(pdf_out) // 1024
-        print(f"PDF:  {pdf_out}  ({kb} KB)")
-    else:
-        print("ERROR: PDF not created")
-        print(result.stderr)
+    try:
+        html_to_pdf(HTML_WORK, pdf_out, timeout=30)
+    except RuntimeError as e:
+        print(f"ERROR: PDF not created. {e}")
         sys.exit(1)
+    kb = os.path.getsize(pdf_out) // 1024
+    print(f"PDF:  {pdf_out}  ({kb} KB)")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,6 @@
 lxml
-pywin32
+pypdf
 rich
 questionary
+# Optional: only for the legacy Word PDF path (HIRECRAFT_PDF=word) on Windows.
+pywin32; sys_platform == "win32"

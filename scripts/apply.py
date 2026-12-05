@@ -194,7 +194,17 @@ def build(name, resume_only=False, cover_only=False, open_pdfs=False, ats_flag=N
     if open_pdfs and pdfs:
         print("  Opening PDFs...")
         for p in pdfs:
-            os.startfile(str(p))
+            open_file(p)
+
+
+def open_file(path):
+    """Open a file in the platform's default viewer."""
+    if sys.platform == "win32":
+        os.startfile(str(path))
+    elif sys.platform == "darwin":
+        subprocess.run(["open", str(path)])
+    else:
+        subprocess.run(["xdg-open", str(path)])
 
 
 def main():
