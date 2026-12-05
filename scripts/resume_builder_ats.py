@@ -18,8 +18,8 @@ ATS-safe design:
 SETUP
 -----
 Copy config.example.json to config.json and fill in your details.
-You can also add a "skills" object to resume_content.json to override
-DEFAULT_SKILLS on a per-role basis.
+Core Skills come from a "skills" object in resume_content.json (per role),
+else "default_skills" in config.json, else master_resume.json skills.
 
 Usage:
     python resume_builder_ats.py <path_to_resume_content.json>
@@ -63,22 +63,29 @@ CONTACT = {
     ),
 }
 
-# Replace this with your own skill set. Override per role by adding a "skills"
-# object to resume_content.json.
-DEFAULT_SKILLS = {
-    "Healthcare Integration": ["HL7 (v2/v3)", "DICOM", "Interface Engine",
-        "Epic Integration", "Cerner Integration", "REST API", "SOAP", "XML / XSLT",
-        "JSON", "CSV", "SFTP"],
-    "Data & Databases": ["SQL Server", "ETL Pipelines",
-        "Database Migration & Mapping", "Data Validation & Reconciliation"],
-    "Programming & Scripting": ["Python", "SQL", "PowerShell"],
-    "Platforms & Infrastructure": ["Linux Server Administration",
-        "Azure (VMs)", "VPN / TCP-IP"],
-    "Security & Compliance": ["HIPAA Compliance", "MFA Configuration"],
-    "Delivery": ["Requirements & Discovery", "UAT", "Go-Live",
-        "Stakeholder Management", "Implementation Process Design"],
-    "AI Tools": ["Claude", "Claude Code", "OpenCode", "Gemini"],
-}
+def default_skills():
+    """Skills used when resume_content.json has no "skills" object.
+
+    Order: "default_skills" in config.json (same shape: {"Group": ["Skill", ...]}),
+    then the technical skills and tools in master_resume.json. Returns {} when
+    neither exists, and the Core Skills section is left out rather than filled
+    with someone else's list.
+    """
+    if _cfg.get("default_skills"):
+        return _cfg["default_skills"]
+    master = REPO_ROOT / "master_resume.json"
+    if not master.exists():
+        return {}
+    with open(master, encoding="utf-8") as f:
+        skills = json.load(f).get("skills", {})
+    groups = {}
+    technical = [s["name"] if isinstance(s, dict) else s for s in skills.get("technical", [])]
+    if technical:
+        groups["Technical"] = technical
+    if skills.get("tools"):
+        groups["Tools"] = list(skills["tools"])
+    return groups
+
 
 CSS = """
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -119,7 +126,7 @@ def render_skills(skills):
 
 
 def build_html(c):
-    skills = c.get("skills") or DEFAULT_SKILLS
+    skills = c.get("skills") or default_skills()
 
     parts = [f'<h1>{esc(CONTACT["name"])}</h1>',
              f'<div class="contact">{esc(CONTACT["line"])}</div>']
@@ -128,8 +135,9 @@ def build_html(c):
     for para in c["summary"]:
         parts.append(f'<p class="summary">{esc(para)}</p>')
 
-    parts.append('<h2>Core Skills</h2>')
-    parts.append(render_skills(skills))
+    if skills:
+        parts.append('<h2>Core Skills</h2>')
+        parts.append(render_skills(skills))
 
     if c.get("key_project"):
         proj = c["key_project"]

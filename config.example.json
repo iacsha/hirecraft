@@ -12,5 +12,16 @@
   "years_experience": "X",
   "current_company": "Your Most Recent Employer",
   "target_roles": "Solutions Architect / Integration Engineer",
-  "cover_cap_overrides": {}
+  "cover_cap_overrides": {},
+  "default_skills": {
+    "Integration": [
+      "HL7 v2",
+      "FHIR",
+      "REST APIs"
+    ],
+    "Data": [
+      "SQL",
+      "ETL"
+    ]
+  }
 }
