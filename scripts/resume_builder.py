@@ -1,5 +1,5 @@
 r"""
-resume_builder.py — Generate tailored two-column resume PDFs.
+resume_builder.py: Generate tailored two-column resume PDFs.
 
 Usage:
     python resume_builder.py <path_to_resume_content.json>
@@ -9,16 +9,16 @@ left column with tailored content using lxml, repacks as DOCX, and exports
 to PDF via Word COM (Windows only).
 
 The right sidebar (technical skills + contact) is preserved unchanged from
-the master template — only the left column (summary, experience, key project,
+the master template. Only the left column (summary, experience, key project,
 education) is replaced.
 
 SETUP
 -----
 Copy config.example.json to config.json and fill in your details.
 
-  jobhunt_root    — folder where per-company application folders will be created
-  resume_template — filename of your master DOCX template (in jobhunt_root\root\)
-  name_slug       — used in output filenames, e.g. "Jane-Smith"
+  jobhunt_root    : folder where per-company application folders will be created
+  resume_template : filename of your master DOCX template (in jobhunt_root\root\)
+  name_slug       : used in output filenames, e.g. "Jane-Smith"
 
 OUTPUT
 ------
@@ -35,18 +35,18 @@ RESUME CONTENT JSON SCHEMA
     {
       "title":   "Role Title",
       "company": "Employer Name",
-      "dates":   "Jan 2020 – Present",
+      "dates":   "Jan 2020 - Present",
       "keep_together": false,
       "bullets": ["bullet text", ...]
     }
   ],
   "key_project": {
-    "title":    "Project Name  —  Subtitle",
+    "title":    "Project Name  |  Subtitle",
     "subtitle": "role  duration  context",
     "bullets":  ["bullet text", ...]
   },
   "education": [
-    {"title": "Cert Name  —  Certified (Year)", "sub": "Issuer  Context"}
+    {"title": "Cert Name  |  Certified (Year)", "sub": "Issuer  Context"}
   ]
 }
 
@@ -155,7 +155,7 @@ def _ppr(after=None, before=None, border_bottom=False,
 
 def p_section(label, before=260):
     """Teal section header with bottom border.
-    No keep_next here — keepNext on the first cell paragraph pushes the entire
+    No keep_next here, keepNext on the first cell paragraph pushes the entire
     body row to the next page, stranding the header band alone on page 1."""
     p = ET.Element(w("p"))
     p.append(_ppr(after=120, before=before, border_bottom=True))
@@ -226,7 +226,7 @@ def build_left_column(content):
         # "keep_together": true glues the whole role block (title + company +
         # every bullet) via a keepNext chain. Word moves the entire role to the
         # next page rather than splitting it. pageBreakBefore is ignored inside
-        # table cells — keep_together is the correct mechanism for this layout.
+        # table cells. keep_together is the correct mechanism for this layout.
         keep = role.get("keep_together", False)
         ps.append(p_role(role["title"]))
         ps.append(p_company(role["company"], role["dates"]))
@@ -314,7 +314,7 @@ def main():
             print(f"\nWARNING: Resume is {page_count} pages. Target is <=2 pages.")
             print("  Reduce bullet counts in resume_content.json and regenerate.")
         else:
-            print(f"OK: {page_count} page(s) — within 2-page limit")
+            print(f"OK: {page_count} page(s), within 2-page limit")
     finally:
         word.Quit()
 
