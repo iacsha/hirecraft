@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-linkedin_icebreaker.py — Generate personalized LinkedIn icebreaker messages
+linkedin_icebreaker.py: Generate personalized LinkedIn icebreaker messages
 by finding commonalities between a recruiter's profile and your background.
 
 Usage:
@@ -266,12 +266,12 @@ def generate_messages(recruiter_name, candidate, matches):
         hook = hooks[0]
         hook = hook[0].upper() + hook[1:]
         if len(hooks) > 1:
-            hook += " — " + " and ".join(hooks[1:])
+            hook += ", " + " and ".join(hooks[1:])
 
     if hook:
         msg = (
             f"Hi {recruiter_name},\n\n"
-            f"{hook}. I'm a Healthcare IT engineer with {_years} years at {_company} — "
+            f"{hook}. I'm a Healthcare IT engineer with {_years} years at {_company}: "
             f"integration engineering, implementation, and client ownership. "
             f"Currently exploring {_target_roles} opportunities and always looking to "
             f"connect with people in this space.\n\n"
@@ -284,7 +284,7 @@ def generate_messages(recruiter_name, candidate, matches):
         interest = matches["interests"][0]
         msg = (
             f"Hi {recruiter_name},\n\n"
-            f"Saw you're in healthcare IT and also interested in {interest.lower()} — "
+            f"Saw you're in healthcare IT and also interested in {interest.lower()}, "
             f"same here. I've been at this for {_years} years at {_company} and "
             f"currently exploring {_target_roles} roles.\n\n"
             f"Would be great to connect."
@@ -295,7 +295,7 @@ def generate_messages(recruiter_name, candidate, matches):
         label = top.upper() if len(top) < 5 else top.title()
         msg = (
             f"Hi {recruiter_name},\n\n"
-            f"I see you work with folks in the {label} integration space — "
+            f"I see you work with folks in the {label} integration space, "
             f"that's been my focus for {_years} years at {_company}. "
             f"Currently exploring {_target_roles} opportunities.\n\n"
             f"Would love to connect."
@@ -306,8 +306,8 @@ def generate_messages(recruiter_name, candidate, matches):
     msg = (
         f"Hi {recruiter_name},\n\n"
         f"I've been following your work in healthcare technology recruiting and wanted to "
-        f"reach out. I come from {_years} years of Healthcare IT at {_company} — "
-        f"implementing clinical systems, building interfaces, leading UAT cycles — and I'm "
+        f"reach out. I come from {_years} years of Healthcare IT at {_company}: "
+        f"implementing clinical systems, building interfaces, leading UAT cycles, and I'm "
         f"currently exploring {_target_roles} roles.\n\n"
         f"Would appreciate being on your radar."
     )
@@ -329,7 +329,7 @@ def _build_checks(matches):
 
 def print_results(recruiter_name, matches, options, checks):
     print("=" * 64)
-    print("  LINKEDIN ICEBREAKER — Commonality Analysis")
+    print("  LINKEDIN ICEBREAKER | Commonality Analysis")
     print("=" * 64)
     print(f"\n  Candidate: {_name}")
     print(f"  Recruiter: {recruiter_name}")
@@ -340,7 +340,7 @@ def print_results(recruiter_name, matches, options, checks):
     print("-" * 64)
 
     for label, found in checks:
-        status = "✓" if found else "—"
+        status = "✓" if found else "-"
         print(f"    [{status}] {label}")
 
     if matches["companies"]:
@@ -361,7 +361,7 @@ def print_results(recruiter_name, matches, options, checks):
 
     for i, opt in enumerate(options, 1):
         print(f"\n  {'─' * 60}")
-        print(f"  Option {i} — {opt['label']}")
+        print(f"  Option {i} | {opt['label']}")
         print(f"  {'─' * 60}")
         for line in opt["text"].strip().split("\n"):
             print(f"    {line.strip()}")
@@ -440,10 +440,10 @@ def main():
         f.write(text)
         f.write("\n\n=== COMMONALITIES ===\n\n")
         for label, found in checks:
-            f.write(f"[{'✓' if found else '—'}] {label}\n")
+            f.write(f"[{'✓' if found else '-'}] {label}\n")
         f.write("\n=== ICEBREAKER OPTIONS ===\n\n")
         for i, opt in enumerate(options, 1):
-            f.write(f"Option {i} — {opt['label']}\n")
+            f.write(f"Option {i} | {opt['label']}\n")
             f.write(opt["text"] + "\n\n")
 
     print(f"\n[Saved to {ts}]")

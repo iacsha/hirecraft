@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-apply.py — Unified pipeline for generating job application PDFs.
+apply.py: Unified pipeline for generating job application PDFs.
 
 Usage:
   python apply.py Cedar                    Build resume + cover letter for Cedar
@@ -117,7 +117,7 @@ def validate_company(name):
 
 def build(name, resume_only=False, cover_only=False, open_pdfs=False, ats_flag=None):
     print(f"\n{'=' * 60}")
-    print(f"  APPLY — {name}")
+    print(f"  APPLY | {name}")
     print(f"{'=' * 60}")
 
     errors = validate_company(name)
@@ -182,7 +182,7 @@ def build(name, resume_only=False, cover_only=False, open_pdfs=False, ats_flag=N
             if pdf.exists():
                 pdfs.append(pdf)
         else:
-            print(f"  [2/2] No cover_letter_draft.txt found — skipping.")
+            print(f"  [2/2] No cover_letter_draft.txt found, skipping.")
 
     print(f"\n{'=' * 60}")
     print(f"  BUILD COMPLETE")

@@ -1,5 +1,5 @@
 r"""
-resume_builder_ats.py — ATS-safe single-column resume PDF.
+resume_builder_ats.py: ATS-safe single-column resume PDF.
 
 Why this exists:
   The main resume_builder.py uses a TWO-COLUMN table layout with a colored
@@ -148,7 +148,7 @@ def build_html(c):
     for role in c["experience"]:
         parts.append('<div class="role">')
         parts.append(f'<div class="titleline">{esc(role["title"])}</div>')
-        parts.append(f'<div class="meta">{esc(role["company"])} &nbsp;—&nbsp; {esc(role["dates"])}</div>')
+        parts.append(f'<div class="meta">{esc(role["company"])} &nbsp;|&nbsp; {esc(role["dates"])}</div>')
         if role.get("transition_note"):
             parts.append(f'<div class="note">{esc(role["transition_note"])}</div>')
         parts.append('<ul>')
@@ -159,7 +159,7 @@ def build_html(c):
     if c.get("education"):
         parts.append('<h2>Certifications &amp; Professional Development</h2>')
         for item in c["education"]:
-            sub = f' <span>— {esc(item["sub"])}</span>' if item.get("sub") else ""
+            sub = f' <span>| {esc(item["sub"])}</span>' if item.get("sub") else ""
             parts.append(f'<div class="cert"><b>{esc(item["title"])}</b>{sub}</div>')
 
     body = "\n".join(parts)
