@@ -1,5 +1,5 @@
 r"""
-cover_letter_builder.py — Generate cover letter PDFs.
+cover_letter_builder.py: Generate cover letter PDFs.
 
 Usage:
     python cover_letter_builder.py <company> [position]
@@ -9,8 +9,8 @@ Reads:
     (falls back to working\cover_letter_draft.txt)
 
 The draft file must follow this structure:
-  Line 1:    Your Name         (stripped — header is added by template)
-  Line 2:    contact line      (stripped — added by template)
+  Line 1:    Your Name         (stripped, header is added by template)
+  Line 2:    contact line      (stripped, added by template)
   Line 3:    blank
   Line 4:    date
   Line 5:    addressee / company
@@ -114,7 +114,7 @@ def drop_redundant_addressee(blocks):
     """Drop a standalone addressee line when it just duplicates the salutation.
 
     e.g. "Acme Hiring Team" immediately followed by "Dear Acme Hiring Team,"
-    is redundant — keep only the salutation. A real inside-address (different
+    is redundant, keep only the salutation. A real inside-address (different
     text, e.g. a person + street) is left untouched.
     """
     sal_idx = next((i for i, b in enumerate(blocks)
@@ -126,6 +126,36 @@ def drop_redundant_addressee(blocks):
     if addr == sal_core:
         return blocks[:sal_idx - 1] + blocks[sal_idx:]
     return blocks
+
+
+def strip_header(lines):
+    """Drop a name/contact header from the draft, but only if one is actually there.
+
+    The old behaviour was an unconditional lines[3:], which silently ate the first
+    two paragraphs of any draft written as blank-line-separated body text with no
+    header. That failure is invisible: the PDF still builds and still looks like a
+    cover letter, it is just missing its opening. Detect the header instead of
+    assuming it.
+
+    A header is only stripped when line 1 is the configured name and line 2 carries
+    contact information (an email, a linkedin URL, or a phone-shaped digit run).
+    """
+    if len(lines) < 3:
+        return lines
+
+    first  = lines[0].strip().lower()
+    second = lines[1].strip().lower()
+
+    looks_like_name = first == _name.strip().lower()
+    looks_like_contact = (
+        "@" in second
+        or "linkedin.com" in second
+        or sum(ch.isdigit() for ch in second) >= 7
+    )
+
+    if looks_like_name and looks_like_contact:
+        return lines[3:]
+    return lines
 
 
 def build_html(body_lines):
@@ -163,7 +193,7 @@ def main():
     with open(draft_path, encoding="utf-8") as f:
         lines = f.readlines()
 
-    body_lines = lines[3:]  # skip name line, contact line, blank line
+    body_lines = strip_header(lines)
 
     (REPO_ROOT / "working").mkdir(parents=True, exist_ok=True)
     html_content = build_html(body_lines)
