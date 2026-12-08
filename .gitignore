@@ -7,3 +7,9 @@ working/
 REFERENCE.md
 WORKFLOW-personal.md
 honesty_patterns.json
+
+# Local backups and Python bytecode
+*.bak*
+*-backup-*
+__pycache__/
+*.pyc
